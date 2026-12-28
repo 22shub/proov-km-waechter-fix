@@ -27,6 +27,16 @@
   .ok { background:rgba(61,220,151,.12); color:var(--green); }
   .check { background:rgba(77,163,255,.15); color:var(--blue); margin-left:6px; }
   #status { color:var(--muted); padding:12px 0; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; margin-bottom:20px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; }
+  .card b { display:block; font-size:30px; font-variant-numeric:tabular-nums; }
+  .card span { color:var(--muted); font-size:13px; }
+  .card.hot b { color:var(--red); } .card.warm b { color:var(--amber); } .card.cool b { color:var(--blue); }
+  #headline { background:var(--card); border-left:4px solid var(--amber); border-radius:6px; padding:14px 18px;
+              margin-bottom:20px; font-size:17px; }
+  .slider { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin-bottom:20px; }
+  .slider label { display:flex; justify-content:space-between; font-size:14px; margin-bottom:8px; }
+  .slider input { width:100%; accent-color:var(--blue); }
   footer { color:var(--muted); font-size:12px; padding:16px 32px; text-align:center; }
 </style>
 </head>
@@ -36,6 +46,16 @@
   <div class="sub">Which cars break down next, and when do they hit the service line? Fictional company: Vossberg Mobility.</div>
 </header>
 <main>
+  <div id="headline" hidden></div>
+  <div class="cards" id="cards" hidden>
+    <div class="card hot"><b id="c-due">0</b><span>cars at the 80% line now</span></div>
+    <div class="card warm"><b id="c-soon">0</b><span>cars reaching it within 14 days</span></div>
+    <div class="card cool"><b id="c-suspect">0</b><span>cars with suspect data</span></div>
+  </div>
+  <div class="slider">
+    <label for="intensity"><span>What if the cars are driven more or less than today?</span><strong id="intensity-label">as today</strong></label>
+    <input id="intensity" type="range" min="0.5" max="2" step="0.1" value="1">
+  </div>
   <div id="status">Loading the fleet...</div>
   <table id="fleet" hidden>
     <thead>
@@ -84,10 +104,33 @@ function render(data) {
   document.querySelector("#fleet tbody").innerHTML = rows;
   document.getElementById("fleet").hidden = false;
   document.getElementById("status").textContent = `${data.summary.cars} cars, ranked by breakdown risk.`;
+
+  const s = data.summary;
+  document.getElementById("c-due").textContent = s.due_now;
+  document.getElementById("c-soon").textContent = s.hitting_line;
+  document.getElementById("c-suspect").textContent = s.suspect_data;
+  document.getElementById("cards").hidden = false;
+  const headline = document.getElementById("headline");
+  headline.textContent = `Next ${data.days} days: ${s.hitting_line} more cars hit the ${data.rule.warn_percent}% line. Book ${s.hitting_line} service bays.`;
+  headline.hidden = false;
 }
 
-fetch("/api/fleet").then((r) => r.json()).then(render)
-  .catch(() => { document.getElementById("status").textContent = "Could not load the fleet. Is radar_server.py running?"; });
+function load(intensity) {
+  fetch(`/api/fleet?intensity=${intensity}`).then((r) => r.json()).then(render)
+    .catch(() => { document.getElementById("status").textContent = "Could not load the fleet. Is radar_server.py running?"; });
+}
+
+const slider = document.getElementById("intensity");
+let timer = null;
+slider.addEventListener("input", () => {
+  const value = Number(slider.value);
+  document.getElementById("intensity-label").textContent =
+    value === 1 ? "as today" : `${value > 1 ? "+" : "-"}${Math.round(Math.abs(value - 1) * 100)}% driving`;
+  clearTimeout(timer);
+  timer = setTimeout(() => load(value), 150);
+});
+
+load(1);
 </script>
 </body>
 </html>
