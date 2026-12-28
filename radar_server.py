@@ -10,6 +10,7 @@ from urllib.parse import parse_qs, urlparse
 
 import pandas as pd
 
+from autopilot import build_digest
 from garage_radar import HISTORY_FILE, WARN_KM, build_fleet, cars_hitting_line
 from km_wachter import SERVICE_INTERVAL_KM, WARN_AT_PERCENT
 
@@ -36,6 +37,11 @@ def fleet_payload(intensity: float = 1.0, days: int = 14) -> dict:
     }
 
 
+def digest_payload(intensity: float = 1.0) -> dict:
+    """Return tomorrow morning's message for the page (a preview, nothing is sent)."""
+    return build_digest(build_fleet(pd.read_csv(HISTORY_FILE), intensity))
+
+
 class RadarHandler(BaseHTTPRequestHandler):
     def _send(self, status: int, body: bytes, content_type: str) -> None:
         self.send_response(status)
@@ -56,6 +62,13 @@ class RadarHandler(BaseHTTPRequestHandler):
                            "application/json")
                 return
             self._send(200, json.dumps(fleet_payload(intensity, days)).encode(), "application/json")
+        elif url.path == "/api/digest":
+            try:
+                intensity = min(max(float(parse_qs(url.query).get("intensity", ["1.0"])[0]), 0.1), 5.0)
+            except ValueError:
+                self._send(400, b'{"error": "intensity must be a number"}', "application/json")
+                return
+            self._send(200, json.dumps(digest_payload(intensity)).encode(), "application/json")
         elif url.path in ("/", "/index.html") and PAGE.exists():
             self._send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
         else:

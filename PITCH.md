@@ -28,5 +28,8 @@ Fleet and workshop managers at rental, leasing, delivery and company-car fleets 
 - The forecast assumes each car keeps its current daily driving.
 - Four sample rows have impossible data and are estimates.
 
+## Fleet Autopilot (preview included)
+The page shows "tomorrow morning's message": the cars to act on today and in the next 14 days, plus a data-check warning. It only builds the text and sends nothing.
+
 ## Next upgrade
-**Fleet Autopilot:** a nightly message listing the cars to act on, using the same list the page shows.
+Send that message for real (email or chat) on a schedule. This needs a delivery service and credentials, so it is a decision for the customer.

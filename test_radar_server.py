@@ -26,3 +26,11 @@ def test_more_driving_brings_more_cars_to_the_line():
     calm = fleet_payload(intensity=1.0)["summary"]["hitting_line"]
     busy = fleet_payload(intensity=2.0)["summary"]["hitting_line"]
     assert busy > calm
+
+
+def test_digest_payload_matches_the_page_numbers():
+    from radar_server import digest_payload
+    digest = digest_payload()
+    assert f"{fleet_payload()['summary']['due_now']} cars are at the 80% service line now" in digest['body']
+    assert digest['subject'].startswith('Fleet digest:')
+
