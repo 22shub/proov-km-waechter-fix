@@ -9,7 +9,7 @@ import math
 import pandas as pd
 
 from analyze import risk_scores
-from km_wachter import SERVICE_INTERVAL_KM, WARN_AT_PERCENT, needs_service
+from km_wachter import SERVICE_INTERVAL_KM, WARN_AT_PERCENT, needs_service, wear_percent
 
 HISTORY_FILE = "fleet_history.csv"
 WARN_KM = SERVICE_INTERVAL_KM * WARN_AT_PERCENT / 100      # km since service at which a car is flagged
@@ -40,6 +40,7 @@ def build_fleet(df: pd.DataFrame, intensity: float = 1.0) -> pd.DataFrame:
         needs_service({"odometer": row.odometer_km, "last_service_km": row.odometer_km - row.km_since_service})
         for row in fleet.itertuples()
     ]
+    fleet["wear_percent"] = [wear_percent(km, SERVICE_INTERVAL_KM) for km in fleet["km_since_service"]]
     fleet["days_to_flag"] = [
         days_until_flag(row.km_since_service, row.avg_daily_km) for row in fleet.itertuples()
     ]

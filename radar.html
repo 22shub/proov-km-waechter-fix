@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Garage Radar - KM-Wächter</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#0f1720; --card:#17212c; --line:#243242; --text:#e6edf3; --muted:#8b9bab;
+          --red:#ff5d5d; --amber:#ffb347; --green:#3ddc97; --blue:#4da3ff; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, Segoe UI, Roboto, sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:24px 32px; border-bottom:1px solid var(--line); }
+  h1 { margin:0; font-size:26px; letter-spacing:.5px; }
+  h1 span { color:var(--blue); }
+  .sub { color:var(--muted); margin-top:4px; font-size:14px; }
+  main { padding:24px 32px; max-width:1100px; margin:0 auto; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border-radius:10px; overflow:hidden; }
+  th, td { padding:10px 14px; text-align:left; font-size:14px; border-bottom:1px solid var(--line); }
+  th { color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.6px; }
+  tr:last-child td { border-bottom:none; }
+  .bar { height:8px; background:var(--line); border-radius:4px; width:120px; display:inline-block; vertical-align:middle; }
+  .bar i { display:block; height:100%; border-radius:4px; }
+  .num { margin-left:8px; font-variant-numeric: tabular-nums; }
+  .badge { padding:3px 9px; border-radius:99px; font-size:12px; font-weight:600; }
+  .due { background:rgba(255,93,93,.15); color:var(--red); }
+  .soon { background:rgba(255,179,71,.15); color:var(--amber); }
+  .ok { background:rgba(61,220,151,.12); color:var(--green); }
+  .check { background:rgba(77,163,255,.15); color:var(--blue); margin-left:6px; }
+  #status { color:var(--muted); padding:12px 0; }
+  footer { color:var(--muted); font-size:12px; padding:16px 32px; text-align:center; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Garage <span>Radar</span></h1>
+  <div class="sub">Which cars break down next, and when do they hit the service line? Fictional company: Vossberg Mobility.</div>
+</header>
+<main>
+  <div id="status">Loading the fleet...</div>
+  <table id="fleet" hidden>
+    <thead>
+      <tr><th>#</th><th>Car</th><th>Breakdown risk</th><th>Service wear</th><th>Forecast</th><th>Status</th></tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+</main>
+<footer>Built on the real KM-Wächter rules: 15,000 km interval, flag at 80%.</footer>
+
+<script>
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function bar(value, max, color) {
+  const width = Math.min(100, (value / max) * 100);
+  return `<span class="bar"><i style="width:${width}%;background:${color}"></i></span><span class="num">${value.toFixed(1)}</span>`;
+}
+
+function riskColor(risk) { return risk >= 60 ? "var(--red)" : risk >= 40 ? "var(--amber)" : "var(--green)"; }
+
+function forecast(car) {
+  if (car.due_now) return "At the line now";
+  if (car.days_to_flag === null) return "Unknown";
+  const text = `in ${car.days_to_flag} day${car.days_to_flag === 1 ? "" : "s"}`;
+  return car.check_data ? `${text} (estimated)` : text;
+}
+
+function status(car, warnPercent) {
+  let html = car.due_now ? '<span class="badge due">Service due</span>'
+           : car.days_to_flag !== null && car.days_to_flag <= 14 ? '<span class="badge soon">Due soon</span>'
+           : '<span class="badge ok">OK</span>';
+  if (car.check_data) html += '<span class="badge check" title="km since service is larger than the odometer">Check data</span>';
+  return html;
+}
+
+function render(data) {
+  const rows = data.cars.map((car, i) => `
+    <tr>
+      <td>${i + 1}</td>
+      <td><strong>${esc(car.car_id)}</strong></td>
+      <td>${bar(car.risk, 100, riskColor(car.risk))}</td>
+      <td>${bar(car.wear_percent, 100, car.wear_percent >= data.rule.warn_percent ? "var(--red)" : "var(--blue)")}%</td>
+      <td>${esc(forecast(car))}</td>
+      <td>${status(car, data.rule.warn_percent)}</td>
+    </tr>`).join("");
+  document.querySelector("#fleet tbody").innerHTML = rows;
+  document.getElementById("fleet").hidden = false;
+  document.getElementById("status").textContent = `${data.summary.cars} cars, ranked by breakdown risk.`;
+}
+
+fetch("/api/fleet").then((r) => r.json()).then(render)
+  .catch(() => { document.getElementById("status").textContent = "Could not load the fleet. Is radar_server.py running?"; });
+</script>
+</body>
+</html>

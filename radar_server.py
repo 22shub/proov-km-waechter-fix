@@ -20,7 +20,7 @@ PAGE = Path(__file__).with_name("radar.html")
 def fleet_payload(intensity: float = 1.0, days: int = 14) -> dict:
     """Return the ranked fleet and the headline numbers as plain data for the page."""
     fleet = build_fleet(pd.read_csv(HISTORY_FILE), intensity)
-    columns = ["car_id", "risk", "due_now", "days_to_flag", "check_data",
+    columns = ["car_id", "risk", "wear_percent", "due_now", "days_to_flag", "check_data",
                "km_since_service", "avg_daily_km", "load_factor"]
     return {
         "rule": {"interval_km": SERVICE_INTERVAL_KM, "warn_percent": WARN_AT_PERCENT, "warn_km": WARN_KM},

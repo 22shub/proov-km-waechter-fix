@@ -17,6 +17,11 @@ def test_payload_is_ranked_by_risk_and_keeps_suspect_cars():
     assert suspect == {"VOS-1032", "VOS-1130", "VOS-1479", "VOS-1633"}
 
 
+def test_wear_percent_comes_from_the_real_rule():
+    car = fleet_payload()["cars"][0]
+    assert abs(car["wear_percent"] - car["km_since_service"] / 15000 * 100) < 0.1
+
+
 def test_more_driving_brings_more_cars_to_the_line():
     calm = fleet_payload(intensity=1.0)["summary"]["hitting_line"]
     busy = fleet_payload(intensity=2.0)["summary"]["hitting_line"]
